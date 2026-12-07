@@ -65,7 +65,7 @@ substitutions:
   bell_seconds: "2"
 
 packages:
-  smart_edge: github://mrnitinsaxena/smart-edge-pro-fingerprint/pro_fingerprint/pro-fingerprint.yaml@v2026.12.07.3
+  smart_edge: github://mrnitinsaxena/smart-edge-pro-fingerprint/pro_fingerprint/pro-fingerprint.yaml@v2026.12.08
 
 wifi:
   ssid: !secret wifi_ssid

@@ -50,4 +50,4 @@ substitutions:
 
 packages:
   # @v<version> = fixed release (recommended); @main = always the latest code
-  core: github://mrnitinsaxena/smart-edge-pro-fingerprint/pro_fingerprint/packages/core.yaml@v2026.12.07.3
+  core: github://mrnitinsaxena/smart-edge-pro-fingerprint/pro_fingerprint/packages/core.yaml@v2026.12.08
