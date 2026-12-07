@@ -20,7 +20,7 @@ substitutions:
   enroll_scans: "2"             # default touches per enrolment (2-6); changeable in Home Assistant
   locator_colour: "Blue"        # default night locator colour: Red | Blue | Purple | Green | Yellow | Cyan | White
 
-  # ── Bell ── a touch on the sensor or the bell button rings outputs 1 and 2 together
+  # ── Bell ── the bell button rings outputs 1 and 2 together (while "Bell button link" is on)
   # label_bell: "Bell"          # entity name; icon_bell: mdi icon
   # label_bell_button: "Bell button"  # input name; icon_bell_button: mdi icon
   # bell_seconds: "1"           # default bell ring time (changeable in Home Assistant)

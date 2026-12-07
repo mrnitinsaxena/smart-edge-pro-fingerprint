@@ -26,7 +26,7 @@ substitutions:
   enroll_scans: "2"             # default touches per enrolment (2-6)
   locator_colour: "Blue"        # Red | Blue | Purple | Green | Yellow | Cyan | White
 
-  # ── Bell (a touch on the sensor or the bell button rings outputs 1 and 2 together) ──
+  # ── Bell (the bell button rings outputs 1 and 2 together while "Bell button link" is on) ──
   label_bell: ""                # empty = "Bell"
   icon_bell: ""                 # mdi icon name without "mdi:", e.g. "bell-ring"
   label_bell_button: ""         # empty = "Bell button"

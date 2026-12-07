@@ -11,7 +11,7 @@
   <a href="https://github.com/mrnitinsaxena/smart-edge-pro-fingerprint/releases">Releases</a>
 </p>
 
-ESPHome firmware for the **Smart Edge Pro Fingerprint** by [Resonate to Innovate](https://resonatetoinnovate.com/): an ESP32-based fingerprint reader (Grow R503 / R503-M22) that doubles as a doorbell: touching the sensor or pressing a wired bell button rings two bell outputs. Built for [Home Assistant](https://www.home-assistant.io/).
+ESPHome firmware for the **Smart Edge Pro Fingerprint** by [Resonate to Innovate](https://resonatetoinnovate.com/): an ESP32-based fingerprint reader (Grow R503 / R503-M22) with a doorbell: a wired bell button rings two bell relays. Built for [Home Assistant](https://www.home-assistant.io/).
 
 ## Features
 
@@ -20,7 +20,7 @@ ESPHome firmware for the **Smart Edge Pro Fingerprint** by [Resonate to Innovate
 - **Events for automations:** every match, failed match and enrolment step is sent to Home Assistant with the finger ID
 - **Finger touch sensor:** instant "finger on the sensor" signal from the reader's touch line
 - **Night locator:** the ring glows slowly when idle so you can find the sensor in the dark (colour, speed and on/off in Home Assistant)
-- **Doorbell:** touching the sensor or pressing the bell button rings the bell on two outputs that always switch together (adjustable ring time) and notifies Home Assistant; the chime can be silenced while the notification stays
+- **Doorbell:** a wired bell button rings the bell on two relays that always switch together (adjustable ring time) and notifies Home Assistant; a switch disconnects the button from the relays
 - **Easy setup:** Wi-Fi through the device's own hotspot (works on any phone); adopt in Home Assistant and the ESPHome dashboard
 - **Automatic updates:** a *Firmware update* entity in Home Assistant installs new releases from GitHub
 - **Secure by default:** no shared passwords or keys; Home Assistant sets the API encryption key when it adopts the device
@@ -122,7 +122,7 @@ Set any of these under `substitutions:` in your device config. See [`all-options
 | `esphome.fingerprint_enrollment_scan` | `finger_id`, `scan_num`, `device` |
 | `esphome.fingerprint_enrollment_done` | `finger_id`, `device` |
 | `esphome.fingerprint_enrollment_failed` | `finger_id`, `device` |
-| `esphome.doorbell_pressed` | `source` (`touch` / `button`), `device` |
+| `esphome.doorbell_pressed` | `source` (`button`), `device` |
 
 - **Actions** for scripts: `esphome.<device>_enroll` (`finger_id`, `num_scans`), `_cancel_enroll`, `_delete` (`finger_id`), `_delete_all`.
 
@@ -139,9 +139,10 @@ Setup instructions are at the top of the file.
 
 ### Bell
 
-- **Two ways to ring:** any touch on the sensor (known finger or not), or a press of the wired **Bell button**, switches **Bell** on for *Bell duration* (default 1 s) and sends `esphome.doorbell_pressed` with `source: touch` or `source: button`. It works without Home Assistant. Touches while a finger is being enrolled don't ring.
-- **Bell** drives output 1 and output 2 together, so both are always in the same state.
-- **Bell chime** (configuration switch): off = the bell stays silent but Home Assistant still gets the event.
+- **Bell button** (GPIO32): every press sends `esphome.doorbell_pressed` to Home Assistant.
+- **Bell button link** (configuration switch, default on): on = a press switches **Bell** on for *Bell duration* (default 1 s), also without Home Assistant; off = a press does nothing to the relays (Home Assistant still gets the event).
+- **Bell** drives output 1 and output 2 together, so both relays are always in the same state.
+- Touching the fingerprint sensor does not ring the bell.
 - **Ring bell** button rings it from Home Assistant.
 
 ### Status LED
@@ -161,7 +162,7 @@ Board revision **2026.12.07**, variant **F1.I1.O2** (shown as *Hardware version*
 |---|---|
 | Reader TXD (yellow) → ESP32 RX | GPIO16 |
 | Reader RXD (green, brown on some batches) ← ESP32 TX | GPIO17 |
-| Reader WAKEUP (blue), finger touch and bell input | GPIO27 |
+| Reader WAKEUP (blue), finger touch | GPIO27 |
 | Reader VCC (red) and 3.3VT touch power (white) | 3V3 |
 | Reader GND (black) | GND |
 | Bell button input (push-button to GND) | GPIO32 |

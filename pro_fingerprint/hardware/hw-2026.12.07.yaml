@@ -8,7 +8,7 @@ substitutions:
   # Fingerprint reader (Grow R503 / R503-M22, 3.3 V, UART 57600)
   FP_RX_PIN: "GPIO16"           # ESP32 RX  <- reader TXD (yellow)
   FP_TX_PIN: "GPIO17"           # ESP32 TX  -> reader RXD (green, brown on some batches)
-  FP_TOUCH_PIN: "GPIO27"        # reader WAKEUP (blue), low while a finger is on the sensor - also the bell input
+  FP_TOUCH_PIN: "GPIO27"        # reader WAKEUP (blue), low while a finger is on the sensor
 
   # Bell button input (push-button to GND, internal pull-up)
   DIGITAL_INPUT_1_PIN: "GPIO32"
