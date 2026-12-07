@@ -1,0 +1,7 @@
+# Smart Edge Pro Fingerprint - model: pro-fingerprint (variant F1.I2.O2: fingerprint reader + 2 inputs + 2 outputs)
+# Built and published by the GitHub release workflow.
+substitutions:
+  model_id: "pro-fingerprint"
+
+packages:
+  hardware: !include hardware/hw-2026.12.07.yaml   # board revision (pins) - it loads the shared firmware

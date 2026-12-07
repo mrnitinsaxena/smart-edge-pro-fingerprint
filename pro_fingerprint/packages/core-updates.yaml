@@ -1,0 +1,13 @@
+# Included when `update_manifest_url` is set (ESP Web Tools manifest.json on GitHub Pages).
+# Gives a "Firmware update" entity in Home Assistant.
+http_request:
+
+ota:
+  - platform: http_request
+    id: ota_http_request
+
+update:
+  - platform: http_request
+    id: firmware_update
+    name: Firmware update
+    source: ${ update_manifest_url if update_manifest_url is defined else "" }

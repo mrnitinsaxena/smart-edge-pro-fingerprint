@@ -1,0 +1,24 @@
+# Smart Edge Pro Fingerprint - board revision 2026.12.07 (ESP32 DevKit, esp32dev)
+# Pins of this board. A new board revision gets its own file next to this one
+# and its own model files, so a device only ever receives firmware built for its own pin layout.
+substitutions:
+  hardware_version: "2026.12.07"
+  variant: "F1.I2.O2 (fingerprint, 2 inputs, 2 outputs)"   # shown as "Variant" in Home Assistant
+
+  # Fingerprint reader (Grow R503 / R503-M22, 3.3 V, UART 57600)
+  FP_RX_PIN: "GPIO16"           # ESP32 RX  <- reader TXD (yellow)
+  FP_TX_PIN: "GPIO17"           # ESP32 TX  -> reader RXD (green, brown on some batches)
+  FP_TOUCH_PIN: "GPIO27"        # reader WAKEUP (blue), low while a finger is on the sensor
+
+  # Inputs (to GND, internal pull-up)
+  DIGITAL_INPUT_1_PIN: "GPIO32" # bell push-button
+  DIGITAL_INPUT_2_PIN: "GPIO33"
+
+  # Outputs (relay / driver)
+  DIGITAL_OUTPUT_1_PIN: "GPIO25" # bell
+  DIGITAL_OUTPUT_2_PIN: "GPIO26"
+
+  STATUS_LED_PIN: "GPIO2"       # on-board LED (active high)
+
+packages:
+  core: !include ../packages/core.yaml

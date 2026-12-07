@@ -1,0 +1,100 @@
+# 2 inputs and 2 outputs (variant F1.I2.O2).
+#   Input 1  = bell push-button (to GND). A press rings the bell on Output 1 for "Bell duration"
+#              (works without Home Assistant) and sends the event esphome.doorbell_pressed.
+#              Turn off "Bell chime" to keep the event but silence the bell (e.g. at night).
+#   Output 1 = bell / chime relay. "Ring bell" button rings it from Home Assistant.
+#   Input 2 / Output 2 = plain input and output for your own Home Assistant automations.
+# Inputs ignore changes shorter than 50 ms (switch bounce, interference on long wires).
+# Names and icons: label_in_N / icon_in_N, label_out_N / icon_out_N; gpio_invert_out_N inverts output N.
+
+binary_sensor:
+  - platform: gpio
+    name: ${ label_in_1 if label_in_1 is defined and label_in_1 != "" else "Bell button" }
+    id: input_1
+    icon: mdi:${ icon_in_1 if icon_in_1 is defined and icon_in_1 != "" else "doorbell" }
+    pin:
+      number: ${DIGITAL_INPUT_1_PIN}
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on_off: 50ms
+    on_press:
+      - homeassistant.event:
+          event: esphome.doorbell_pressed
+          data:
+            device: !lambda 'return App.get_name();'
+      - if:
+          condition:
+            switch.is_on: bell_chime
+          then:
+            - script.execute: bell_ring
+
+  - platform: gpio
+    name: ${ label_in_2 if label_in_2 is defined and label_in_2 != "" else "Input 2" }
+    id: input_2
+    icon: mdi:${ icon_in_2 if icon_in_2 is defined and icon_in_2 != "" else "electric-switch" }
+    pin:
+      number: ${DIGITAL_INPUT_2_PIN}
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on_off: 50ms
+
+switch:
+  - platform: gpio
+    name: ${ label_out_1 if label_out_1 is defined and label_out_1 != "" else "Bell" }
+    id: output_1
+    icon: mdi:${ icon_out_1 if icon_out_1 is defined and icon_out_1 != "" else "bell-ring" }
+    restore_mode: ALWAYS_OFF      # never come back ringing after a power cut
+    pin:
+      number: ${DIGITAL_OUTPUT_1_PIN}
+      mode: OUTPUT
+      inverted: ${ gpio_invert_out_1 if gpio_invert_out_1 is defined else "false" }
+
+  - platform: gpio
+    name: ${ label_out_2 if label_out_2 is defined and label_out_2 != "" else "Output 2" }
+    id: output_2
+    icon: mdi:${ icon_out_2 if icon_out_2 is defined and icon_out_2 != "" else "electric-switch" }
+    restore_mode: RESTORE_DEFAULT_OFF
+    pin:
+      number: ${DIGITAL_OUTPUT_2_PIN}
+      mode: OUTPUT
+      inverted: ${ gpio_invert_out_2 if gpio_invert_out_2 is defined else "false" }
+
+  - platform: template
+    name: "Bell chime"
+    id: bell_chime
+    icon: mdi:bell-cog-outline
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+number:
+  - platform: template
+    name: "Bell duration"
+    id: bell_duration
+    icon: mdi:timer-outline
+    unit_of_measurement: s
+    optimistic: true
+    min_value: 0.2
+    max_value: 10
+    step: 0.1
+    initial_value: ${ bell_seconds if bell_seconds is defined and bell_seconds != "" else "1" }
+    restore_value: true
+    mode: box
+    entity_category: config
+
+button:
+  - platform: template
+    name: "Ring bell"
+    icon: mdi:bell-ring-outline
+    on_press:
+      - script.execute: bell_ring
+
+script:
+  - id: bell_ring
+    mode: restart                 # a new press restarts the ring time
+    then:
+      - switch.turn_on: output_1
+      - delay: !lambda 'return (uint32_t) (id(bell_duration).state * 1000);'
+      - switch.turn_off: output_1

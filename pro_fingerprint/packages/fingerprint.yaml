@@ -1,0 +1,310 @@
+# Fingerprint reader: Grow R503 / R503-M22 (3.3 V, UART 57600, 200 fingerprints, RGB ring).
+# Fingerprints are stored inside the reader, so matching works without Home Assistant.
+# Home Assistant gets an event for every result (data: finger_id, confidence, device):
+#   esphome.fingerprint_matched / _unmatched / _enrollment_scan / _enrollment_done / _enrollment_failed
+# Names for finger IDs are kept in Home Assistant: see home_assistant/fingerprint-users.yaml.
+# Ring: slow "locator" glow when idle (colour and speed in Home Assistant), green = match,
+# red = no match / failed, purple = enrolment scan.
+
+uart:
+  - id: uart_fp
+    rx_pin: ${FP_RX_PIN}
+    tx_pin: ${FP_TX_PIN}
+    baud_rate: 57600
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - script.execute: led_idle
+
+fingerprint_grow:
+  id: fp
+  uart_id: uart_fp
+  sensing_pin:                  # only scan while a finger is on the sensor
+    number: ${FP_TOUCH_PIN}
+    allow_other_uses: true
+  on_finger_scan_matched:
+    - fingerprint_grow.aura_led_control:
+        state: BREATHING
+        speed: 200
+        color: GREEN
+        count: 1
+    - text_sensor.template.publish:
+        id: reader_msg
+        state: !lambda 'return "Matched ID " + to_string(finger_id) + " (confidence " + to_string(confidence) + ")";'
+    - homeassistant.event:
+        event: esphome.fingerprint_matched
+        data:
+          finger_id: !lambda 'return finger_id;'
+          confidence: !lambda 'return confidence;'
+          device: !lambda 'return App.get_name();'
+    - script.execute: led_idle
+  on_finger_scan_unmatched:
+    - fingerprint_grow.aura_led_control:
+        state: FLASHING
+        speed: 25
+        color: RED
+        count: 3
+    - text_sensor.template.publish:
+        id: reader_msg
+        state: "No match"
+    - homeassistant.event:
+        event: esphome.fingerprint_unmatched
+        data:
+          device: !lambda 'return App.get_name();'
+    - script.execute: led_idle
+  on_finger_scan_misplaced:
+    - text_sensor.template.publish:
+        id: reader_msg
+        state: "Finger misplaced - try again"
+  on_enrollment_scan:
+    - fingerprint_grow.aura_led_control:
+        state: FLASHING
+        speed: 25
+        color: PURPLE
+        count: 2
+    - text_sensor.template.publish:
+        id: reader_msg
+        state: !lambda 'return "Scan " + to_string(scan_num) + " OK - lift and place again";'
+    - homeassistant.event:
+        event: esphome.fingerprint_enrollment_scan
+        data:
+          finger_id: !lambda 'return finger_id;'
+          scan_num: !lambda 'return scan_num;'
+          device: !lambda 'return App.get_name();'
+    - script.execute: led_idle
+  on_enrollment_done:
+    - fingerprint_grow.aura_led_control:
+        state: BREATHING
+        speed: 100
+        color: GREEN
+        count: 2
+    - text_sensor.template.publish:
+        id: reader_msg
+        state: !lambda 'return "Enrolled ID " + to_string(finger_id);'
+    - homeassistant.event:
+        event: esphome.fingerprint_enrollment_done
+        data:
+          finger_id: !lambda 'return finger_id;'
+          device: !lambda 'return App.get_name();'
+    - script.execute: led_idle
+  on_enrollment_failed:
+    - fingerprint_grow.aura_led_control:
+        state: FLASHING
+        speed: 25
+        color: RED
+        count: 4
+    - text_sensor.template.publish:
+        id: reader_msg
+        state: !lambda 'return "Enrollment failed for ID " + to_string(finger_id);'
+    - homeassistant.event:
+        event: esphome.fingerprint_enrollment_failed
+        data:
+          finger_id: !lambda 'return finger_id;'
+          device: !lambda 'return App.get_name();'
+    - script.execute: led_idle
+
+api:
+  actions:                      # callable from Home Assistant as esphome.<device>_<action>
+    - action: enroll
+      variables:
+        finger_id: int
+        num_scans: int
+      then:
+        - text_sensor.template.publish:
+            id: reader_msg
+            state: !lambda 'return "Enrolling ID " + to_string(finger_id) + " - place finger";'
+        - fingerprint_grow.enroll:
+            finger_id: !lambda 'return finger_id;'
+            num_scans: !lambda 'return num_scans;'
+    - action: cancel_enroll
+      then:
+        - fingerprint_grow.cancel_enroll:
+        - script.execute: led_idle
+    - action: delete
+      variables:
+        finger_id: int
+      then:
+        - fingerprint_grow.delete:
+            finger_id: !lambda 'return finger_id;'
+    - action: delete_all
+      then:
+        - fingerprint_grow.delete_all:
+
+binary_sensor:
+  - platform: gpio
+    name: "Finger touch"
+    id: finger_touch
+    icon: mdi:gesture-tap
+    device_class: occupancy
+    pin:
+      number: ${FP_TOUCH_PIN}
+      allow_other_uses: true
+      mode:
+        input: true
+        pullup: true
+      inverted: true            # WAKEUP idles high, drops low on touch
+    filters:
+      - delayed_on: 20ms
+      - delayed_off: 300ms
+
+  - platform: fingerprint_grow
+    name: "Enrolling"
+
+sensor:
+  - platform: fingerprint_grow
+    fingerprint_count:
+      name: "Fingerprint count"
+    last_finger_id:
+      name: "Last finger ID"
+    last_confidence:
+      name: "Last confidence"
+    status:
+      name: "Reader status"
+      entity_category: diagnostic
+    capacity:
+      name: "Reader capacity"
+      entity_category: diagnostic
+    security_level:
+      name: "Reader security level"
+      entity_category: diagnostic
+
+text_sensor:
+  - platform: template
+    name: "Reader message"
+    id: reader_msg
+    icon: mdi:message-text-outline
+
+script:
+  # Back to the idle locator glow 3 s after any ring effect (or off, if the locator light is off).
+  - id: led_idle
+    mode: restart
+    then:
+      - delay: 3s
+      - if:
+          condition:
+            switch.is_on: locator_light
+          then:
+            - fingerprint_grow.aura_led_control:
+                state: BREATHING
+                speed: !lambda 'return (uint8_t) id(locator_speed).state;'
+                color: !lambda 'return (uint8_t) (id(locator_colour_select).active_index().value_or(1) + 1);'
+                count: 0
+          else:
+            - fingerprint_grow.aura_led_control:
+                state: ALWAYS_OFF
+                speed: 0
+                color: BLUE
+                count: 0
+
+switch:
+  - platform: template
+    name: "Locator light"
+    id: locator_light
+    icon: mdi:lightbulb-night-outline
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - script.execute: led_idle
+    on_turn_off:
+      - script.execute: led_idle
+
+select:
+  - platform: template
+    name: "Locator colour"
+    id: locator_colour_select
+    icon: mdi:palette
+    optimistic: true
+    restore_value: true
+    initial_option: ${locator_colour}
+    options: [Red, Blue, Purple, Green, Yellow, Cyan, White]
+    entity_category: config
+    on_value:
+      - script.execute: led_idle
+
+number:
+  - platform: template
+    name: "Locator speed"
+    id: locator_speed
+    icon: mdi:speedometer
+    optimistic: true
+    min_value: 10
+    max_value: 255
+    step: 5
+    initial_value: 150
+    restore_value: true
+    mode: slider
+    entity_category: config
+    on_value:
+      - script.execute: led_idle
+
+  - platform: template
+    name: "Finger ID"
+    id: finger_id_input
+    icon: mdi:numeric
+    optimistic: true
+    min_value: 0
+    max_value: 199
+    step: 1
+    initial_value: 1
+    restore_value: true
+    mode: box
+    entity_category: config
+
+  - platform: template
+    name: "Enroll scans"
+    id: enroll_scans_input
+    icon: mdi:counter
+    optimistic: true
+    min_value: 2
+    max_value: 6
+    step: 1
+    initial_value: ${enroll_scans}
+    restore_value: true
+    mode: box
+    entity_category: config
+
+button:
+  - platform: template
+    name: "Enroll fingerprint"
+    icon: mdi:fingerprint
+    on_press:
+      - text_sensor.template.publish:
+          id: reader_msg
+          state: !lambda 'return "Enrolling ID " + to_string((int) id(finger_id_input).state) + " - place finger";'
+      - fingerprint_grow.enroll:
+          finger_id: !lambda 'return (uint16_t) id(finger_id_input).state;'
+          num_scans: !lambda 'return (uint8_t) id(enroll_scans_input).state;'
+
+  - platform: template
+    name: "Cancel enroll"
+    icon: mdi:close-circle-outline
+    on_press:
+      - fingerprint_grow.cancel_enroll:
+      - text_sensor.template.publish:
+          id: reader_msg
+          state: "Enrollment cancelled"
+      - script.execute: led_idle
+
+  - platform: template
+    name: "Delete fingerprint"
+    icon: mdi:fingerprint-off
+    on_press:
+      - fingerprint_grow.delete:
+          finger_id: !lambda 'return (uint16_t) id(finger_id_input).state;'
+      - text_sensor.template.publish:
+          id: reader_msg
+          state: !lambda 'return "Deleted ID " + to_string((int) id(finger_id_input).state);'
+      - script.execute: led_idle
+
+  - platform: template
+    name: "Delete all fingerprints"
+    icon: mdi:delete-alert
+    entity_category: config
+    on_press:
+      - fingerprint_grow.delete_all:
+      - text_sensor.template.publish:
+          id: reader_msg
+          state: "All fingerprints deleted"
+      - script.execute: led_idle

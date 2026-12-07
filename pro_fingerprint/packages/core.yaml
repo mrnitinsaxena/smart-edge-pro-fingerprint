@@ -1,0 +1,199 @@
+substitutions:
+  # ════════════════════════════════════════════════════════════════════
+  #  USER OPTIONS - override any of these in your device's substitutions
+  # ════════════════════════════════════════════════════════════════════
+
+  # ── Device & identity ──
+  custom_device_name: ""        # hostname; empty = pro-fingerprint-xxxxxx (MAC suffix)
+  custom_friendly_name: ""      # name in Home Assistant; empty = "Smart Edge Pro Fingerprint"
+  custom_area: ""               # room suggested to HA on first add, e.g. "Main Door"
+
+  # ── Network & security ──
+  wifi_ssid: ""                 # hard-coded Wi-Fi (both needed); empty = set up via the hotspot
+  wifi_password: ""
+  wifi_power_mode: "NONE"       # NONE | LIGHT | HIGH
+  api_key: ""                   # API encryption key; empty = provisioned by Home Assistant
+  web_username: ""              # web page login (both needed); empty = web page off
+  web_password: ""
+
+  # ── Fingerprint reader ──
+  enroll_scans: "2"             # default touches per enrolment (2-6); changeable in Home Assistant
+  locator_colour: "Blue"        # default night locator colour: Red | Blue | Purple | Green | Yellow | Cyan | White
+
+  # ── Inputs and outputs ── label_*: entity name; icon_*: mdi icon; gpio_invert_out_N: invert output N
+  # label_in_1: "Bell button"
+  # label_out_1: "Bell"
+  # bell_seconds: "1"           # default bell ring time (changeable in Home Assistant)
+
+  # ── Logs ──
+  logger_level: "WARN"          # DEBUG | INFO | WARN | ERROR
+  usb_logs: false               # logs over the USB cable (115200 baud)
+
+  # ════════════════════════════════════════════════════════════════════
+  #  PRODUCT CONSTANTS - normally leave these alone
+  # ════════════════════════════════════════════════════════════════════
+  device_name: "pro-fingerprint"
+  model: "Smart Edge Pro Fingerprint"
+  firmware_version: "2026.12.07"
+  project_id: "Resonate to Innovate.Smart Edge Pro Fingerprint"
+  # Model - set by each model file in pro_fingerprint/ (decides which update file the device follows):
+  #   pro-fingerprint      variant F1.I2.O2 (fingerprint reader, 2 inputs, 2 outputs)
+  model_id: "pro-fingerprint"
+  github_repo: "mrnitinsaxena/smart-edge-pro-fingerprint"
+  dashboard_import_url: "github://${github_repo}/pro_fingerprint/${model_id}.yaml@v${firmware_version}"
+  update_manifest_url: "https://mrnitinsaxena.github.io/smart-edge-pro-fingerprint/${model_id}/manifest.json"
+
+  # Pins - defaults = board 2026.12.07 / F1.I2.O2. Each board's file in pro_fingerprint/hardware/ sets its own.
+  hardware_version: "2026.12.07"
+  variant: "F1.I2.O2 (fingerprint, 2 inputs, 2 outputs)"
+  FP_RX_PIN: "GPIO16"
+  FP_TX_PIN: "GPIO17"
+  FP_TOUCH_PIN: "GPIO27"
+  DIGITAL_INPUT_1_PIN: "GPIO32"
+  DIGITAL_INPUT_2_PIN: "GPIO33"
+  DIGITAL_OUTPUT_1_PIN: "GPIO25"
+  DIGITAL_OUTPUT_2_PIN: "GPIO26"
+  STATUS_LED_PIN: "GPIO2"
+
+  wifi_custom_capabilities: !include
+    file: core-wifi-custom.yaml
+  area_capabilities: !include
+    file: core-area.yaml
+  api_key_capabilities: !include
+    file: core-api-key.yaml
+  web_server_capabilities: !include
+    file: core-web-server.yaml
+  dashboard_import_capabilities: !include
+    file: core-dashboard-import.yaml
+  updates_capabilities: !include
+    file: core-updates.yaml
+
+packages:
+  wifi_custom_capabilities: ${ wifi_custom_capabilities if wifi_ssid is defined and wifi_password is defined and wifi_ssid != "" and wifi_password != "" else {} }
+  api_key_capabilities: ${ api_key_capabilities if api_key is defined and api_key != "" else {} }
+  area_capabilities: ${ area_capabilities if custom_area is defined and custom_area != "" else {} }
+  web_server_capabilities: ${ web_server_capabilities if web_username is defined and web_password is defined and web_username != "" and web_password != "" else {} }
+  dashboard_import_capabilities: ${ dashboard_import_capabilities if dashboard_import_url is defined and dashboard_import_url != "" else {} }
+  updates_capabilities: ${ updates_capabilities if update_manifest_url is defined and update_manifest_url != "" else {} }
+  fingerprint: !include fingerprint.yaml
+  bell_io: !include bell-io.yaml
+
+esphome:
+  name: ${ device_name if custom_device_name is not defined or custom_device_name == "" else custom_device_name }
+  friendly_name: ${ model if custom_friendly_name is not defined or custom_friendly_name == "" else custom_friendly_name }
+  name_add_mac_suffix: ${ false if (custom_device_name is defined and custom_device_name != "") or (custom_friendly_name is defined and custom_friendly_name != "") else true }
+  project:
+    name: ${project_id}
+    version: ${firmware_version}
+  on_boot:
+    - priority: 600
+      then:
+        - text_sensor.template.publish:
+            id: hardware_version
+            state: ${hardware_version}
+        - text_sensor.template.publish:
+            id: variant
+            state: ${variant}
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+    version: recommended
+    advanced:
+      minimum_chip_revision: "3.0"
+
+time:
+  - platform: homeassistant     # time and time zone come from the customer's Home Assistant
+
+ota:
+  - platform: esphome
+    id: ota_esphome
+
+factory_reset:
+  resets_required: 5            # 5 power cycles, each within 10 s, erase Wi-Fi and API key
+  max_delay: 10s
+
+captive_portal:
+
+logger:
+  level: ${ "WARN" if logger_level is not defined or logger_level == "" else logger_level }
+  baud_rate: ${ 0 if (usb_logs is defined and not usb_logs) else 115200 }
+
+wifi:
+  min_auth_mode: WPA2
+  power_save_mode: ${ "NONE" if (wifi_power_mode is not defined or wifi_power_mode in ("", "NONE")) else "LIGHT" if wifi_power_mode == "LIGHT" else "HIGH" }
+  ap: {}                        # setup hotspot pro-fingerprint-xxxxxx (open, only while not connected)
+
+api:
+  reboot_timeout: 0s            # bell and reader keep working locally even when Home Assistant is offline
+  encryption: {}
+
+binary_sensor:
+  - platform: status
+    name: "Home Assistant"
+    id: ha_api_connected
+    icon: mdi:api
+    device_class: connectivity
+    entity_category: diagnostic
+    disabled_by_default: true
+
+switch:
+  - platform: factory_reset
+    name: Factory reset
+    id: device_reset
+    entity_category: config
+
+  - platform: restart
+    name: Restart
+    id: device_restart
+    entity_category: config
+
+sensor:
+  - platform: wifi_signal
+    name: WiFi signal
+    entity_category: diagnostic
+
+  - platform: uptime
+    type: timestamp
+    name: Uptime
+    entity_category: diagnostic
+    disabled_by_default: true
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: IP address
+      id: ip_address
+      icon: mdi:ip-network
+      entity_category: diagnostic
+    ssid:
+      name: Connected WiFi
+      id: wifi_ssid_info
+      icon: mdi:access-point-network
+      entity_category: diagnostic
+    mac_address:
+      name: Mac address
+      id: mac_address
+      icon: mdi:lan
+      entity_category: diagnostic
+
+  - platform: template
+    name: Hardware version
+    id: hardware_version
+    icon: mdi:tag-check-outline
+    entity_category: diagnostic
+
+  - platform: template
+    name: Variant
+    id: variant
+    icon: mdi:cards-variant
+    entity_category: diagnostic
+
+light:
+  - platform: status_led        # on-board LED: blinks on errors/warnings (e.g. no Wi-Fi, no Home Assistant)
+    name: "Notification"
+    id: status_light
+    pin:
+      number: ${STATUS_LED_PIN}
+      ignore_strapping_warning: true  # GPIO2 drives only the on-board LED; safe at boot

@@ -1,0 +1,58 @@
+# ════════════════════════════════════════════════════════════════════
+#  Smart Edge Pro Fingerprint - device config with ALL options
+#  Every value below is the default. Delete the lines you don't change.
+#  Normally you don't need this: every device runs the GitHub firmware.
+#  Use it only for a custom build (e.g. after "Adopt" in ESPHome).
+# ════════════════════════════════════════════════════════════════════
+substitutions:
+  # Model (decides which update file the device follows):
+  #   pro-fingerprint      variant F1.I2.O2 (fingerprint reader, 2 inputs, 2 outputs)
+  model_id: "pro-fingerprint"
+
+  # ── Device & identity ──
+  custom_device_name: ""        # hostname; empty = pro-fingerprint-xxxxxx (MAC suffix)
+  custom_friendly_name: ""      # name in Home Assistant; empty = "Smart Edge Pro Fingerprint"
+  custom_area: ""               # room suggested to HA on first add, e.g. "Main Door"
+
+  # ── Network & security ──
+  wifi_ssid: ""                 # hard-coded Wi-Fi (both needed); empty = set up via the hotspot
+  wifi_password: ""
+  wifi_power_mode: "NONE"       # NONE | LIGHT | HIGH
+  api_key: ""                   # API encryption key; empty = provisioned by Home Assistant
+  web_username: ""              # web page login (both needed); empty = web page off
+  web_password: ""
+
+  # ── Fingerprint reader ──
+  enroll_scans: "2"             # default touches per enrolment (2-6)
+  locator_colour: "Blue"        # Red | Blue | Purple | Green | Yellow | Cyan | White
+
+  # ── Inputs and outputs ──
+  label_in_1: ""                # empty = "Bell button"
+  icon_in_1: ""                 # mdi icon name without "mdi:", e.g. "doorbell"
+  label_in_2: ""                # empty = "Input 2"
+  icon_in_2: ""
+  label_out_1: ""               # empty = "Bell"
+  icon_out_1: ""
+  gpio_invert_out_1: "false"    # "true" if output 1 switches the wrong way
+  label_out_2: ""               # empty = "Output 2"
+  icon_out_2: ""
+  gpio_invert_out_2: "false"
+  bell_seconds: "1"             # default bell ring time in seconds (0.2-10)
+
+  # ── Logs ──
+  logger_level: "WARN"          # DEBUG | INFO | WARN | ERROR
+  usb_logs: false               # logs over the USB cable (115200 baud)
+
+  # ── Advanced: hardware pins (only change for a different board) ──
+  # FP_RX_PIN: "GPIO16"
+  # FP_TX_PIN: "GPIO17"
+  # FP_TOUCH_PIN: "GPIO27"
+  # DIGITAL_INPUT_1_PIN: "GPIO32"
+  # DIGITAL_INPUT_2_PIN: "GPIO33"
+  # DIGITAL_OUTPUT_1_PIN: "GPIO25"
+  # DIGITAL_OUTPUT_2_PIN: "GPIO26"
+  # STATUS_LED_PIN: "GPIO2"
+
+packages:
+  # @v<version> = fixed release (recommended); @main = always the latest code
+  core: github://mrnitinsaxena/smart-edge-pro-fingerprint/pro_fingerprint/packages/core.yaml@v2026.12.07
