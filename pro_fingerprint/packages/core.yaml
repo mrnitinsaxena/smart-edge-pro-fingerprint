@@ -20,10 +20,10 @@ substitutions:
   enroll_scans: "2"             # default touches per enrolment (2-6); changeable in Home Assistant
   locator_colour: "Blue"        # default night locator colour: Red | Blue | Purple | Green | Yellow | Cyan | White
 
-  # ── Inputs and outputs ── label_*: entity name; icon_*: mdi icon; gpio_invert_out_N: invert output N
-  # label_in_1: "Bell button"
-  # label_out_1: "Bell"
+  # ── Bell ── touching the sensor rings outputs 1 and 2 together
+  # label_bell: "Bell"          # entity name; icon_bell: mdi icon
   # bell_seconds: "1"           # default bell ring time (changeable in Home Assistant)
+  # gpio_invert_out_1: "true"   # "true" = active-low relay (default); "false" = high-level trigger; same for gpio_invert_out_2
 
   # ── Logs ──
   logger_level: "WARN"          # DEBUG | INFO | WARN | ERROR
@@ -34,23 +34,21 @@ substitutions:
   # ════════════════════════════════════════════════════════════════════
   device_name: "pro-fingerprint"
   model: "Smart Edge Pro Fingerprint"
-  firmware_version: "2026.12.07"
+  firmware_version: "2026.12.07.2"
   project_id: "Resonate to Innovate.Smart Edge Pro Fingerprint"
   # Model - set by each model file in pro_fingerprint/ (decides which update file the device follows):
-  #   pro-fingerprint      variant F1.I2.O2 (fingerprint reader, 2 inputs, 2 outputs)
+  #   pro-fingerprint      variant F1.O2 (fingerprint reader, 2 bell outputs)
   model_id: "pro-fingerprint"
   github_repo: "mrnitinsaxena/smart-edge-pro-fingerprint"
   dashboard_import_url: "github://${github_repo}/pro_fingerprint/${model_id}.yaml@v${firmware_version}"
   update_manifest_url: "https://mrnitinsaxena.github.io/smart-edge-pro-fingerprint/${model_id}/manifest.json"
 
-  # Pins - defaults = board 2026.12.07 / F1.I2.O2. Each board's file in pro_fingerprint/hardware/ sets its own.
+  # Pins - defaults = board 2026.12.07 / F1.O2. Each board's file in pro_fingerprint/hardware/ sets its own.
   hardware_version: "2026.12.07"
-  variant: "F1.I2.O2 (fingerprint, 2 inputs, 2 outputs)"
+  variant: "F1.O2 (fingerprint, 2 outputs)"
   FP_RX_PIN: "GPIO16"
   FP_TX_PIN: "GPIO17"
   FP_TOUCH_PIN: "GPIO27"
-  DIGITAL_INPUT_1_PIN: "GPIO32"
-  DIGITAL_INPUT_2_PIN: "GPIO33"
   DIGITAL_OUTPUT_1_PIN: "GPIO25"
   DIGITAL_OUTPUT_2_PIN: "GPIO26"
   STATUS_LED_PIN: "GPIO2"

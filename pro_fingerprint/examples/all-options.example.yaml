@@ -6,7 +6,7 @@
 # ════════════════════════════════════════════════════════════════════
 substitutions:
   # Model (decides which update file the device follows):
-  #   pro-fingerprint      variant F1.I2.O2 (fingerprint reader, 2 inputs, 2 outputs)
+  #   pro-fingerprint      variant F1.O2 (fingerprint reader, 2 bell outputs)
   model_id: "pro-fingerprint"
 
   # ── Device & identity ──
@@ -26,18 +26,12 @@ substitutions:
   enroll_scans: "2"             # default touches per enrolment (2-6)
   locator_colour: "Blue"        # Red | Blue | Purple | Green | Yellow | Cyan | White
 
-  # ── Inputs and outputs ──
-  label_in_1: ""                # empty = "Bell button"
-  icon_in_1: ""                 # mdi icon name without "mdi:", e.g. "doorbell"
-  label_in_2: ""                # empty = "Input 2"
-  icon_in_2: ""
-  label_out_1: ""               # empty = "Bell"
-  icon_out_1: ""
-  gpio_invert_out_1: "false"    # "true" if output 1 switches the wrong way
-  label_out_2: ""               # empty = "Output 2"
-  icon_out_2: ""
-  gpio_invert_out_2: "false"
+  # ── Bell (touching the sensor rings outputs 1 and 2 together) ──
+  label_bell: ""                # empty = "Bell"
+  icon_bell: ""                 # mdi icon name without "mdi:", e.g. "bell-ring"
   bell_seconds: "1"             # default bell ring time in seconds (0.2-10)
+  gpio_invert_out_1: "true"     # "true" = active-low relay module (IN low = on); "false" = high-level trigger
+  gpio_invert_out_2: "true"
 
   # ── Logs ──
   logger_level: "WARN"          # DEBUG | INFO | WARN | ERROR
@@ -47,12 +41,10 @@ substitutions:
   # FP_RX_PIN: "GPIO16"
   # FP_TX_PIN: "GPIO17"
   # FP_TOUCH_PIN: "GPIO27"
-  # DIGITAL_INPUT_1_PIN: "GPIO32"
-  # DIGITAL_INPUT_2_PIN: "GPIO33"
   # DIGITAL_OUTPUT_1_PIN: "GPIO25"
   # DIGITAL_OUTPUT_2_PIN: "GPIO26"
   # STATUS_LED_PIN: "GPIO2"
 
 packages:
   # @v<version> = fixed release (recommended); @main = always the latest code
-  core: github://mrnitinsaxena/smart-edge-pro-fingerprint/pro_fingerprint/packages/core.yaml@v2026.12.07
+  core: github://mrnitinsaxena/smart-edge-pro-fingerprint/pro_fingerprint/packages/core.yaml@v2026.12.07.2

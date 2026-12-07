@@ -2,7 +2,7 @@
 # Fingerprints are stored inside the reader, so matching works without Home Assistant.
 # Home Assistant gets an event for every result (data: finger_id, confidence, device):
 #   esphome.fingerprint_matched / _unmatched / _enrollment_scan / _enrollment_done / _enrollment_failed
-# Names for finger IDs are kept in Home Assistant: see home_assistant/fingerprint-users.yaml.
+# Names for finger IDs are kept in Home Assistant: see home_assistant/fingerprint_users.yaml.
 # Ring: slow "locator" glow when idle (colour and speed in Home Assistant), green = match,
 # red = no match / failed, purple = enrolment scan.
 
@@ -151,6 +151,7 @@ binary_sensor:
 
   - platform: fingerprint_grow
     name: "Enrolling"
+    id: fp_enrolling
 
 sensor:
   - platform: fingerprint_grow

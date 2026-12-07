@@ -11,7 +11,7 @@
   <a href="https://github.com/mrnitinsaxena/smart-edge-pro-fingerprint/releases">Releases</a>
 </p>
 
-ESPHome firmware for the **Smart Edge Pro Fingerprint** by [Resonate to Innovate](https://resonatetoinnovate.com/): an ESP32-based fingerprint reader (Grow R503 / R503-M22) with a bell input and output and one spare input and output. Built for [Home Assistant](https://www.home-assistant.io/).
+ESPHome firmware for the **Smart Edge Pro Fingerprint** by [Resonate to Innovate](https://resonatetoinnovate.com/): an ESP32-based fingerprint reader (Grow R503 / R503-M22) that doubles as a doorbell: touching the sensor rings two bell outputs. Built for [Home Assistant](https://www.home-assistant.io/).
 
 ## Features
 
@@ -20,8 +20,7 @@ ESPHome firmware for the **Smart Edge Pro Fingerprint** by [Resonate to Innovate
 - **Events for automations:** every match, failed match and enrolment step is sent to Home Assistant with the finger ID
 - **Finger touch sensor:** instant "finger on the sensor" signal from the reader's touch line
 - **Night locator:** the ring glows slowly when idle so you can find the sensor in the dark (colour, speed and on/off in Home Assistant)
-- **Bell:** the bell button rings the bell output directly (adjustable ring time) and notifies Home Assistant; the chime can be silenced while the notification stays
-- **Spare input and output** for your own automations
+- **Doorbell:** touching the sensor rings the bell on two outputs that always switch together (adjustable ring time) and notifies Home Assistant; the chime can be silenced while the notification stays
 - **Easy setup:** Wi-Fi through the device's own hotspot (works on any phone); adopt in Home Assistant and the ESPHome dashboard
 - **Automatic updates:** a *Firmware update* entity in Home Assistant installs new releases from GitHub
 - **Secure by default:** no shared passwords or keys; Home Assistant sets the API encryption key when it adopts the device
@@ -32,7 +31,7 @@ Every release is built for each model. A device only ever receives updates for i
 
 | Model | Variant | Firmware file |
 |---|---|---|
-| Pro Fingerprint | F1.I2.O2: fingerprint reader, 2 inputs, 2 outputs | `pro_fingerprint/pro-fingerprint.yaml` |
+| Pro Fingerprint | F1.O2: fingerprint reader, 2 bell outputs | `pro_fingerprint/pro-fingerprint.yaml` |
 
 ## Repository layout
 
@@ -42,7 +41,7 @@ pro_fingerprint/
 ├── hardware/              # pins per board revision (hw-2026.12.07.yaml)
 ├── packages/              # shared code: core.yaml, fingerprint.yaml, bell-io.yaml and optional features
 └── examples/              # all-options.example.yaml - every setting with its default
-home_assistant/            # fingerprint-users.yaml - optional Home Assistant package (names for fingers)
+home_assistant/            # fingerprint_users.yaml - optional Home Assistant package (names for fingers)
 static/                    # web installer page and logos
 .github/workflows/         # checks every model on each push, builds them on each release
 ```
@@ -62,11 +61,11 @@ You can also start from scratch:
 
 ```yaml
 substitutions:
-  label_in_1: "Doorbell"
+  label_bell: "Doorbell"
   bell_seconds: "2"
 
 packages:
-  smart_edge: github://mrnitinsaxena/smart-edge-pro-fingerprint/pro_fingerprint/pro-fingerprint.yaml@v2026.12.07
+  smart_edge: github://mrnitinsaxena/smart-edge-pro-fingerprint/pro_fingerprint/pro-fingerprint.yaml@v2026.12.07.2
 
 wifi:
   ssid: !secret wifi_ssid
@@ -84,16 +83,14 @@ Set any of these under `substitutions:` in your device config. See [`all-options
 | `enroll_scans` | `2` | Touches per enrolment (2–6); also changeable in Home Assistant |
 | `locator_colour` | `Blue` | Idle glow colour: `Red`, `Blue`, `Purple`, `Green`, `Yellow`, `Cyan` or `White` |
 
-### Inputs and outputs (N = 1 or 2)
+### Bell
 
 | Option | Default | Description |
 |---|---|---|
-| `label_in_N` | `Bell button` / `Input 2` | Name of input N |
-| `icon_in_N` | `doorbell` / `electric-switch` | [Material Design icon](https://pictogrammers.com/library/mdi/) name, without `mdi:` |
-| `label_out_N` | `Bell` / `Output 2` | Name of output N |
-| `icon_out_N` | `bell-ring` / `electric-switch` | Icon of output N |
-| `gpio_invert_out_N` | `false` | `true` if output N switches the wrong way |
+| `label_bell` | `Bell` | Name of the bell switch |
+| `icon_bell` | `bell-ring` | [Material Design icon](https://pictogrammers.com/library/mdi/) name, without `mdi:` |
 | `bell_seconds` | `1` | Default bell ring time in seconds (0.2–10); also changeable in Home Assistant |
+| `gpio_invert_out_1` / `gpio_invert_out_2` | `true` | `true` = active-low relay module (IN low = relay on, the common type); `false` = high-level trigger |
 
 ### Device and network
 
@@ -130,7 +127,7 @@ Set any of these under `substitutions:` in your device config. See [`all-options
 
 ### Names for fingers (Home Assistant)
 
-The reader only stores numbers. [`home_assistant/fingerprint-users.yaml`](home_assistant/fingerprint-users.yaml) is a Home Assistant package that keeps a name for each ID:
+The reader only stores numbers. [`home_assistant/fingerprint_users.yaml`](home_assistant/fingerprint_users.yaml) is a Home Assistant package that keeps a name for each ID:
 
 - **Fingerprint: enroll user** script: enter a name (and optionally an ID; empty = next free). It enrolls the finger and saves the name only if enrolment succeeded.
 - **Fingerprint: delete user** / **delete ALL users** scripts.
@@ -141,10 +138,10 @@ Setup instructions are at the top of the file.
 
 ### Bell
 
-- **Bell button (input 1)** rings the **Bell (output 1)** for *Bell duration* (default 1 s) and sends `esphome.doorbell_pressed`. It works without Home Assistant.
+- **The sensor is the bell button:** any touch (known finger or not) switches **Bell** on for *Bell duration* (default 1 s) and sends `esphome.doorbell_pressed`. It works without Home Assistant. No ring while a finger is being enrolled.
+- **Bell** drives output 1 and output 2 together, so both are always in the same state.
 - **Bell chime** (configuration switch): off = the bell stays silent but Home Assistant still gets the event.
 - **Ring bell** button rings it from Home Assistant.
-- **Input 2 / Output 2** do nothing on their own; use them in Home Assistant automations.
 
 ### Status LED
 
@@ -157,17 +154,16 @@ The on-board LED blinks when Wi-Fi or Home Assistant isn't connected; it's off w
 
 ## Hardware
 
-Board revision **2026.12.07**, variant **F1.I2.O2** (shown as *Hardware version* and *Variant* in Home Assistant). MCU: ESP32 (esp32dev, chip revision 3.0 or newer). Reader: Grow R503 or R503-M22 (**3.3 V only**).
+Board revision **2026.12.07**, variant **F1.O2** (shown as *Hardware version* and *Variant* in Home Assistant). MCU: ESP32 (esp32dev, chip revision 3.0 or newer). Reader: Grow R503 or R503-M22 (**3.3 V only**).
 
 | Function | Pin |
 |---|---|
 | Reader TXD (yellow) → ESP32 RX | GPIO16 |
 | Reader RXD (green, brown on some batches) ← ESP32 TX | GPIO17 |
-| Reader WAKEUP (blue), finger touch | GPIO27 |
+| Reader WAKEUP (blue), finger touch and bell input | GPIO27 |
 | Reader VCC (red) and 3.3VT touch power (white) | 3V3 |
 | Reader GND (black) | GND |
-| Input 1 (bell button) / Input 2, to GND | GPIO32 / GPIO33 |
-| Output 1 (bell) / Output 2 | GPIO25 / GPIO26 |
+| Bell outputs 1 / 2 (switch together, active-low by default) | GPIO25 / GPIO26 |
 | Status LED (on-board) | GPIO2 |
 
 Wire colours differ between reader batches; the pin order in the 6-pin plug is fixed: 1 VCC, 2 GND, 3 TXD, 4 RXD, 5 WAKEUP, 6 3.3VT.
@@ -183,7 +179,7 @@ Each board revision has its own pin file in `pro_fingerprint/hardware/` and its 
 
 ## ⚠️ Safety notice
 
-Outputs that switch mains-powered loads (e.g. a mains bell) must be installed by a qualified electrician, following local wiring rules, with relays rated for the load.
+Bell outputs that switch mains-powered loads (e.g. a mains bell) must be installed by a qualified electrician, following local wiring rules, with relays rated for the load.
 
 ## License
 
