@@ -65,7 +65,7 @@ substitutions:
   bell_seconds: "2"
 
 packages:
-  smart_edge: github://mrnitinsaxena/smart-edge-pro-fingerprint/pro_fingerprint/pro-fingerprint.yaml@v2026.12.08
+  smart_edge: github://mrnitinsaxena/smart-edge-pro-fingerprint/pro_fingerprint/pro-fingerprint.yaml@v2026.12.08.2
 
 wifi:
   ssid: !secret wifi_ssid
@@ -141,7 +141,7 @@ Setup instructions are at the top of the file.
 
 - **Bell button** (GPIO32): every press sends `esphome.doorbell_pressed` to Home Assistant.
 - **Bell button link** (configuration switch, default on): on = a press switches **Bell** on for *Bell duration* (default 1 s), also without Home Assistant; off = a press does nothing to the relays (Home Assistant still gets the event).
-- **Bell** drives output 1 and output 2 together, so both relays are always in the same state.
+- **Bell** drives output 1 and output 2 together, so both relays are always in the same state. It always switches itself off after *Bell duration* (max 10 s), also when you turn it on in Home Assistant, so the bell can't stay on.
 - Touching the fingerprint sensor does not ring the bell.
 - **Ring bell** button rings it from Home Assistant.
 
