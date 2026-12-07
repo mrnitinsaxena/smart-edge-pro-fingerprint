@@ -35,7 +35,7 @@ substitutions:
   # ════════════════════════════════════════════════════════════════════
   device_name: "pro-fingerprint"
   model: "Smart Edge Pro Fingerprint"
-  firmware_version: "2026.12.08"
+  firmware_version: "2026.12.08.2"
   project_id: "Resonate to Innovate.Smart Edge Pro Fingerprint"
   # Model - set by each model file in pro_fingerprint/ (decides which update file the device follows):
   #   pro-fingerprint      variant F1.I1.O2 (fingerprint reader, bell button, 2 bell outputs)

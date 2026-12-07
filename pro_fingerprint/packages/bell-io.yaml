@@ -4,7 +4,8 @@
 #   Switch = "Bell button link" (configuration, default on):
 #            on  = a press switches Bell on for "Bell duration" (works without Home Assistant)
 #            off = a press does nothing to the relays (Home Assistant still gets the event)
-#   Output = Bell: drives OUTPUT 1 and OUTPUT 2 together (always in sync).
+#   Output = Bell: drives OUTPUT 1 and OUTPUT 2 together (always in sync). It always switches
+#            itself off after "Bell duration" (max 10 s), also when turned on from Home Assistant.
 #   Touching the fingerprint sensor does not ring the bell.
 # "Ring bell" rings it from Home Assistant. Names/icons: label_bell / icon_bell,
 # label_bell_button / icon_bell_button. Outputs are active-low by default (common relay
@@ -60,6 +61,10 @@ switch:
     turn_off_action:
       - output.turn_off: bell_out_1
       - output.turn_off: bell_out_2
+    on_turn_on:
+      - script.execute: bell_timer   # however it was switched on, it switches off after Bell duration
+    on_turn_off:
+      - script.stop: bell_timer
 
   - platform: template
     name: "Bell button link"
@@ -93,8 +98,12 @@ button:
 
 script:
   - id: bell_ring
-    mode: restart                 # a new press restarts the ring time
     then:
       - switch.turn_on: bell
+      - script.execute: bell_timer  # already ringing: a new press restarts the ring time
+
+  - id: bell_timer
+    mode: restart
+    then:
       - delay: !lambda 'return (uint32_t) (id(bell_duration).state * 1000);'
       - switch.turn_off: bell
