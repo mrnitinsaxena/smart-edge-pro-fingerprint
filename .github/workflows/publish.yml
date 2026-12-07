@@ -21,7 +21,7 @@ jobs:
     strategy:
       matrix:
         model:
-          - pro-fingerprint       # F1.I2.O2: fingerprint + 2 inputs + 2 outputs
+          - pro-fingerprint       # F1.I1.O2: fingerprint + bell button + 2 bell outputs
     steps:
       - uses: actions/checkout@v6
 
@@ -71,7 +71,7 @@ jobs:
           for dir in site/*/; do
             model=$(basename "$dir")
             case "$model" in
-              pro-fingerprint)     label=" (F1.I2.O2)" ;;
+              pro-fingerprint)     label=" (F1.I1.O2)" ;;
               *)                   label=" ($model)" ;;
             esac
             jq --arg n "Resonate to Innovate: Smart Edge Pro Fingerprint$label" \
