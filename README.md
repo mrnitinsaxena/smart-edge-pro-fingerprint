@@ -11,7 +11,7 @@
   <a href="https://github.com/mrnitinsaxena/smart-edge-pro-fingerprint/releases">Releases</a>
 </p>
 
-ESPHome firmware for the **Smart Edge Pro Fingerprint** by [Resonate to Innovate](https://resonatetoinnovate.com/): an ESP32-based fingerprint reader (Grow R503 / R503-M22) that doubles as a doorbell: touching the sensor rings two bell outputs. Built for [Home Assistant](https://www.home-assistant.io/).
+ESPHome firmware for the **Smart Edge Pro Fingerprint** by [Resonate to Innovate](https://resonatetoinnovate.com/): an ESP32-based fingerprint reader (Grow R503 / R503-M22) that doubles as a doorbell: touching the sensor or pressing a wired bell button rings two bell outputs. Built for [Home Assistant](https://www.home-assistant.io/).
 
 ## Features
 
@@ -20,7 +20,7 @@ ESPHome firmware for the **Smart Edge Pro Fingerprint** by [Resonate to Innovate
 - **Events for automations:** every match, failed match and enrolment step is sent to Home Assistant with the finger ID
 - **Finger touch sensor:** instant "finger on the sensor" signal from the reader's touch line
 - **Night locator:** the ring glows slowly when idle so you can find the sensor in the dark (colour, speed and on/off in Home Assistant)
-- **Doorbell:** touching the sensor rings the bell on two outputs that always switch together (adjustable ring time) and notifies Home Assistant; the chime can be silenced while the notification stays
+- **Doorbell:** touching the sensor or pressing the bell button rings the bell on two outputs that always switch together (adjustable ring time) and notifies Home Assistant; the chime can be silenced while the notification stays
 - **Easy setup:** Wi-Fi through the device's own hotspot (works on any phone); adopt in Home Assistant and the ESPHome dashboard
 - **Automatic updates:** a *Firmware update* entity in Home Assistant installs new releases from GitHub
 - **Secure by default:** no shared passwords or keys; Home Assistant sets the API encryption key when it adopts the device
@@ -31,7 +31,7 @@ Every release is built for each model. A device only ever receives updates for i
 
 | Model | Variant | Firmware file |
 |---|---|---|
-| Pro Fingerprint | F1.O2: fingerprint reader, 2 bell outputs | `pro_fingerprint/pro-fingerprint.yaml` |
+| Pro Fingerprint | F1.I1.O2: fingerprint reader, bell button, 2 bell outputs | `pro_fingerprint/pro-fingerprint.yaml` |
 
 ## Repository layout
 
@@ -65,7 +65,7 @@ substitutions:
   bell_seconds: "2"
 
 packages:
-  smart_edge: github://mrnitinsaxena/smart-edge-pro-fingerprint/pro_fingerprint/pro-fingerprint.yaml@v2026.12.07.2
+  smart_edge: github://mrnitinsaxena/smart-edge-pro-fingerprint/pro_fingerprint/pro-fingerprint.yaml@v2026.12.07.3
 
 wifi:
   ssid: !secret wifi_ssid
@@ -89,6 +89,7 @@ Set any of these under `substitutions:` in your device config. See [`all-options
 |---|---|---|
 | `label_bell` | `Bell` | Name of the bell switch |
 | `icon_bell` | `bell-ring` | [Material Design icon](https://pictogrammers.com/library/mdi/) name, without `mdi:` |
+| `label_bell_button` / `icon_bell_button` | `Bell button` / `doorbell` | Name and icon of the bell-button input |
 | `bell_seconds` | `1` | Default bell ring time in seconds (0.2–10); also changeable in Home Assistant |
 | `gpio_invert_out_1` / `gpio_invert_out_2` | `true` | `true` = active-low relay module (IN low = relay on, the common type); `false` = high-level trigger |
 
@@ -121,7 +122,7 @@ Set any of these under `substitutions:` in your device config. See [`all-options
 | `esphome.fingerprint_enrollment_scan` | `finger_id`, `scan_num`, `device` |
 | `esphome.fingerprint_enrollment_done` | `finger_id`, `device` |
 | `esphome.fingerprint_enrollment_failed` | `finger_id`, `device` |
-| `esphome.doorbell_pressed` | `device` |
+| `esphome.doorbell_pressed` | `source` (`touch` / `button`), `device` |
 
 - **Actions** for scripts: `esphome.<device>_enroll` (`finger_id`, `num_scans`), `_cancel_enroll`, `_delete` (`finger_id`), `_delete_all`.
 
@@ -138,7 +139,7 @@ Setup instructions are at the top of the file.
 
 ### Bell
 
-- **The sensor is the bell button:** any touch (known finger or not) switches **Bell** on for *Bell duration* (default 1 s) and sends `esphome.doorbell_pressed`. It works without Home Assistant. No ring while a finger is being enrolled.
+- **Two ways to ring:** any touch on the sensor (known finger or not), or a press of the wired **Bell button**, switches **Bell** on for *Bell duration* (default 1 s) and sends `esphome.doorbell_pressed` with `source: touch` or `source: button`. It works without Home Assistant. Touches while a finger is being enrolled don't ring.
 - **Bell** drives output 1 and output 2 together, so both are always in the same state.
 - **Bell chime** (configuration switch): off = the bell stays silent but Home Assistant still gets the event.
 - **Ring bell** button rings it from Home Assistant.
@@ -154,7 +155,7 @@ The on-board LED blinks when Wi-Fi or Home Assistant isn't connected; it's off w
 
 ## Hardware
 
-Board revision **2026.12.07**, variant **F1.O2** (shown as *Hardware version* and *Variant* in Home Assistant). MCU: ESP32 (esp32dev, chip revision 3.0 or newer). Reader: Grow R503 or R503-M22 (**3.3 V only**).
+Board revision **2026.12.07**, variant **F1.I1.O2** (shown as *Hardware version* and *Variant* in Home Assistant). MCU: ESP32 (esp32dev, chip revision 3.0 or newer). Reader: Grow R503 or R503-M22 (**3.3 V only**).
 
 | Function | Pin |
 |---|---|
@@ -163,6 +164,7 @@ Board revision **2026.12.07**, variant **F1.O2** (shown as *Hardware version* an
 | Reader WAKEUP (blue), finger touch and bell input | GPIO27 |
 | Reader VCC (red) and 3.3VT touch power (white) | 3V3 |
 | Reader GND (black) | GND |
+| Bell button input (push-button to GND) | GPIO32 |
 | Bell outputs 1 / 2 (switch together, active-low by default) | GPIO25 / GPIO26 |
 | Status LED (on-board) | GPIO2 |
 
@@ -173,7 +175,7 @@ Each board revision has its own pin file in `pro_fingerprint/hardware/` and its 
 ## Good to know
 
 - **Time zone:** taken automatically from your Home Assistant.
-- **Diagnostics:** reader status, capacity and security level are diagnostic entities; uptime and the Home Assistant connection sensor are hidden by default.
+- **Diagnostics:** CPU temperature, Home Assistant connection, reader status, capacity and security level are diagnostic entities; uptime is hidden by default.
 - **Placement:** mount the reader outside and the ESP32 and outputs inside, so removing the reader gives no access to the wiring. Keep the reader cable under about 3 m.
 - **Security:** like most ESPHome devices, it accepts firmware updates from your local network. Keep it on a trusted network (or an IoT VLAN), and don't expose it to the internet.
 

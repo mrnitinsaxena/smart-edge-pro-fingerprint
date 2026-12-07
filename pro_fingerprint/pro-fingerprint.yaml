@@ -1,4 +1,4 @@
-# Smart Edge Pro Fingerprint - model: pro-fingerprint (variant F1.O2: fingerprint reader + 2 bell outputs)
+# Smart Edge Pro Fingerprint - model: pro-fingerprint (variant F1.I1.O2: fingerprint reader + bell button + 2 bell outputs)
 # Built and published by the GitHub release workflow.
 substitutions:
   model_id: "pro-fingerprint"

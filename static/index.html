@@ -61,7 +61,7 @@
       <div class="version" id="version">&nbsp;</div>
       <label class="model" for="model">Model</label>
       <select id="model" class="model">
-        <option value="pro-fingerprint">Pro Fingerprint F1.O2 (fingerprint, 2 bell outputs)</option>
+        <option value="pro-fingerprint">Pro Fingerprint F1.I1.O2 (fingerprint, bell button, 2 bell outputs)</option>
       </select>
       <div class="fw-id">Firmware: <code id="fwid">pro-fingerprint</code></div>
       <esp-web-install-button id="installer" manifest="pro-fingerprint/manifest.json">
@@ -87,7 +87,7 @@
       <ul class="plain">
         <li><b>Fingerprints</b> are stored inside the reader (up to 200), so recognition works without Home Assistant or Wi-Fi.</li>
         <li><b>Ring colours:</b> green = recognised, red = not recognised, purple = enrolment scan. When idle, a slow glow helps you find the sensor at night (colour, speed and on/off in Home Assistant).</li>
-        <li><b>Bell:</b> touching the sensor rings the bell (both outputs together) and tells Home Assistant. Turn off <i>Bell chime</i> to keep the notification but silence the bell.</li>
+        <li><b>Bell:</b> touching the sensor or pressing the bell button rings the bell (both outputs together) and tells Home Assistant. Turn off <i>Bell chime</i> to keep the notification but silence the bell.</li>
         <li><b>Updates:</b> devices in Home Assistant update themselves. Look for the <i>Firmware update</i> entity.</li>
         <li><b>Factory reset:</b> switch the power off and on 5 times, each time within 10 seconds.</li>
       </ul>

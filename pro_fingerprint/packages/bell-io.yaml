@@ -1,10 +1,13 @@
-# Bell (variant F1.O2): the fingerprint sensor is the bell button.
-#   Input  = the reader's touch line (Finger touch, FP_TOUCH_PIN). Any touch rings the bell
-#            and sends the event esphome.doorbell_pressed (also without Home Assistant).
+# Bell (variant F1.I1.O2): two ways to ring, both ring the same bell.
+#   Touch  = the reader's touch line (Finger touch, FP_TOUCH_PIN). Any touch rings the bell.
 #            No ring while a finger is being enrolled.
+#   Input  = Bell button (DIGITAL_INPUT_1_PIN, push-button to GND, internal pull-up).
+#   Both send the event esphome.doorbell_pressed (data: source = touch | button, device)
+#   and work without Home Assistant.
 #   Output = Bell: drives OUTPUT 1 and OUTPUT 2 together (always in sync) for "Bell duration".
 # "Bell chime" off = no ring, but Home Assistant still gets the event (e.g. at night).
-# "Ring bell" rings it from Home Assistant. Name/icon: label_bell / icon_bell.
+# "Ring bell" rings it from Home Assistant. Name/icon: label_bell / icon_bell;
+# bell button: label_bell_button / icon_bell_button.
 # Outputs are active-low by default (common relay modules: IN low = relay on).
 # For a high-level-trigger relay set gpio_invert_out_1 / gpio_invert_out_2 to "false".
 
@@ -27,12 +30,35 @@ binary_sensor:
       - homeassistant.event:
           event: esphome.doorbell_pressed
           data:
+            source: touch
             device: !lambda 'return App.get_name();'
       - if:
           condition:
             and:
               - switch.is_on: bell_chime
               - lambda: 'return !id(fp_enrolling).state;'
+          then:
+            - script.execute: bell_ring
+
+  - platform: gpio
+    name: ${ label_bell_button if label_bell_button is defined and label_bell_button != "" else "Bell button" }
+    id: bell_button
+    icon: mdi:${ icon_bell_button if icon_bell_button is defined and icon_bell_button != "" else "doorbell" }
+    pin:
+      number: ${DIGITAL_INPUT_1_PIN}
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on_off: 50ms      # ignore switch bounce and interference on long wires
+    on_press:
+      - homeassistant.event:
+          event: esphome.doorbell_pressed
+          data:
+            source: button
+            device: !lambda 'return App.get_name();'
+      - if:
+          condition:
+            switch.is_on: bell_chime
           then:
             - script.execute: bell_ring
 
@@ -82,7 +108,7 @@ button:
 
 script:
   - id: bell_ring
-    mode: restart                 # a new touch restarts the ring time
+    mode: restart                 # a new touch or press restarts the ring time
     then:
       - switch.turn_on: bell
       - delay: !lambda 'return (uint32_t) (id(bell_duration).state * 1000);'
